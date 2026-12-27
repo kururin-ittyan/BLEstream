@@ -1,0 +1,54 @@
+name: Compile examples
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-examples:
+    name: ${{ matrix.example }} (${{ matrix.fqbn }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fqbn: arduino:avr:nano
+            core: arduino:avr@1.8.8
+            core_label: avr-1.8.8
+            additional_url: ""
+            example: examples/BleCoreMockNano
+          - fqbn: esp32:esp32:esp32
+            core: esp32:esp32@4.0.0
+            core_label: esp32-4.0.0
+            additional_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+            example: examples/BleNotifyWriteBasic
+          - fqbn: esp32:esp32:esp32
+            core: esp32:esp32@3.3.13
+            core_label: esp32-3.3.13
+            additional_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+            example: examples/BleNotifyWriteBasic
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: kururin-ittyan/RAMstream
+          path: libraries/RAMstream
+      - uses: arduino/setup-arduino-cli@v2
+      - uses: actions/cache@v6
+        with:
+          path: ~/.arduino15/packages
+          key: arduino-${{ runner.os }}-${{ matrix.core_label }}
+      - name: Install board core
+        run: |
+          arduino-cli core update-index ${{ matrix.additional_url && format('--additional-urls {0}', matrix.additional_url) || '' }}
+          if [ -n "${{ matrix.additional_url }}" ]; then
+            arduino-cli core install "${{ matrix.core }}" --additional-urls "${{ matrix.additional_url }}"
+          else
+            arduino-cli core install "${{ matrix.core }}"
+          fi
+      - name: Compile example
+        run: |
+          arduino-cli compile --fqbn "${{ matrix.fqbn }}" --warnings all --library "$GITHUB_WORKSPACE" --library "$GITHUB_WORKSPACE/libraries/RAMstream" "${{ matrix.example }}"
