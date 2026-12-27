@@ -1,0 +1,30 @@
+name: Host tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: kururin-ittyan/RAMstream
+          path: libraries/RAMstream
+      - run: bash tests/run_host_tests.sh
+  host-tests-sanitized:
+    runs-on: ubuntu-latest
+    env:
+      BLESTREAM_SANITIZE: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: kururin-ittyan/RAMstream
+          path: libraries/RAMstream
+      - run: bash tests/run_host_tests.sh
